@@ -13,7 +13,7 @@
 
 ## Log
 
-| Member | Task | Evidence / commit |
+| Member | Task | Evidence |
 |---|---|---|
 | Mohamed Islam Mohamed | Milestone A proposal: problem, users, workflows, initial diagram | _proposal file / commit_ |
 | Mohamed Islam Mohamed | Architecture diagram; design decisions 1–3 and sources | `docs/architecture.svg`, `docs/design-decisions.md` |
