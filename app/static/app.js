@@ -78,3 +78,49 @@ document.querySelectorAll("[data-versions]").forEach((button) =>
     }
   })
 );
+
+// ---------- AI agent page ----------
+const agentForm = document.getElementById("agent-form");
+if (agentForm) {
+  const tokenInput = document.getElementById("agent-token");
+  tokenInput.value = sessionStorage.getItem("agentToken") || "";
+  tokenInput.addEventListener("input", () => sessionStorage.setItem("agentToken", tokenInput.value));
+  agentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("agent-run");
+    button.disabled = true;
+    button.textContent = "Running…";
+    try {
+      const data = await call("/agent/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenInput.value.trim()}` },
+        body: JSON.stringify({
+          prompt: document.getElementById("agent-prompt").value,
+          allow_writes: document.getElementById("agent-writes").checked,
+        }),
+      });
+      document.getElementById("agent-meta").textContent =
+        `Signed in as ${data.user} (${data.role}). Tools discovered from MCP: ${data.tools_discovered.join(", ")}. ` +
+        `Offered to the model: ${data.tools_offered.join(", ")}. ${data.steps.length} tool call(s), ${data.seconds}s.`;
+      document.getElementById("agent-steps").replaceChildren(
+        ...data.steps.map((s) => {
+          const li = document.createElement("li");
+          const head = document.createElement("div");
+          head.textContent = `${s.tool}(${JSON.stringify(s.args)}) ${s.ok ? "✓" : "✗ failed"}`;
+          if (!s.ok) head.className = "fail";
+          const pre = document.createElement("pre");
+          pre.textContent = s.result;
+          li.append(head, pre);
+          return li;
+        })
+      );
+      document.getElementById("agent-answer").textContent = data.answer;
+      document.getElementById("agent-out").hidden = false;
+    } catch (err) {
+      show(err.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run agent";
+    }
+  });
+}

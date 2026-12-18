@@ -1,0 +1,35 @@
+# Reverse proxy + automatic HTTPS. PUBLIC_HOST comes from .env (e.g. 3-90-1-2.sslip.io).
+{$PUBLIC_HOST} {
+	# Port 80 is closed in the security group: prove domain control over 443 (TLS-ALPN-01) only.
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# MCP server (Streamable HTTP). Bearer auth is enforced inside the MCP server.
+	handle /mcp* {
+		reverse_proxy mcp:8001 {
+			flush_interval -1
+		}
+	}
+
+	# Everything else: the web app and its REST API
+	handle {
+		reverse_proxy app:8000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -43,9 +43,9 @@ OUT="$EVIDENCE_DIR/checks-$(date -u +%Y%m%dT%H%M%SZ).log"
   log "[Docker] containers, health, resource use, recent logs"
   ssh_ec2 'cd /opt/campus-lab-hub && docker compose ps &&
            docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}" &&
-           echo && docker compose logs --tail 10 app && df -hT /data && curl -fsS http://localhost/health; echo'
+           echo && docker compose logs --tail 10 app && df -hT /data && docker compose exec -T app curl -fsS http://localhost:8000/health; echo'
 
   log "[Public] health endpoint from outside"
-  curl -sS -w '  [HTTP %{http_code}]\n' "http://$PUBLIC_IP/health"
+  curl -sS -w '  [HTTP %{http_code}]\n' "https://${PUBLIC_HOST:-$PUBLIC_IP}/health"
 } 2>&1 | tee "$OUT"
 echo "saved: $OUT"

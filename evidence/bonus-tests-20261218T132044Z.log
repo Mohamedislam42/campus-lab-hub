@@ -1,0 +1,54 @@
+# Bonus tests against https://35-153-86-60.sslip.io/mcp  (2026-12-18T13:20:44Z)
+
+## B1 Authentication at the MCP endpoint (from the internet)
+PASS  no Authorization header -> 401 (got 401)
+PASS  invalid bearer token -> 401 (got 401)
+PASS  wrong scheme (Basic) -> 401 (got 401)
+401 response headers:
+HTTP/1.1 401 Unauthorized
+Strict-Transport-Security: max-age=31536000
+Www-Authenticate: Bearer realm="campus-lab-hub"
+
+## B2 Network exposure (from the internet)
+PASS  HTTPS 443 /health -> 200 (got 200)
+PASS  port 80 not reachable (got closed)
+PASS  port 8000 not reachable (got closed)
+PASS  port 8001 not reachable (got closed)
+PASS  port 5432 not reachable (got closed)
+TLS certificate:
+   subject=CN=35-153-86-60.sslip.io
+   issuer=C=US, O=Let's Encrypt, CN=YE1
+   notAfter=Mar 18 12:17:38 2027 GMT
+
+## B3-B6 Tool calls with real tokens (run on the instance, via the public URL)
+B3 tool discovery depends on the token's role
+PASS  technician sees 5 tools (got search_equipment,get_equipment_history,my_recent_activity,record_calibration,update_equipment_status)
+PASS  viewer sees only the 3 read tools (got search_equipment,get_equipment_history,my_recent_activity)
+  schema of record_calibration:
+    {"equipment_id": {"description": "Equipment id (from search_equipment)", "maximum": 10000000, "minimum": 1, "title": "Equipment Id", "type": "integer"}, "event_date": {"description": "Date the work was done (YYYY-MM-DD), not in the future", "format": "date", "title": "Event Date", "type": "string"}, "notes": {"description": "What was done / measured", "maxLength": 2000, "minLength": 3, "title": "N required: ['equipment_id', 'event_date', 'notes'] annotations: {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': False, 'openWorldHint': False}
+B4 read/write separation and per-user scoping
+PASS  viewer write -> tool error (got True)
+   message: Error executing tool record_calibration: role 'viewer' is read-only; this tool needs a technician token
+PASS  viewer token on app write API -> 403 (got 403)
+PASS  my_recent_activity reports caller (got viewer-demo)
+B5 multi-step write by the technician (search -> history -> record), attributed to the caller
+   search_equipment(asset_code=OSC) -> id 1
+PASS  record_calibration ok (got False)
+PASS  performed_by = token owner (got technician-demo)
+PASS  history grew by one (got 1)
+B6 server-side input validation
+PASS  rejected: {"equipment_id":0,"event_date":"2026-12-01","notes":"bad id"} (got True)
+PASS  rejected: {"equipment_id":1,"event_date":"2999-01-01","notes":"future date"} (got True)
+PASS  rejected: {"equipment_id":1,"event_date":"2026-12-01","notes":"x"} (got True)
+PASS  rejected: {"equipment_id":1,"event_date":"2026-12-01","notes":"bad type","event_type":"STATUS_CHANGE"} (got True)
+PASS  unknown status rejected (got True)
+B7 audit log: tool, caller, status - and no secrets
+   2026-12-18 13:21:12,539 INFO mcp.audit tool=get_equipment_history caller=technician-demo role=technician status=ok ms=19
+   2026-12-18 13:21:12,571 INFO mcp.audit tool=record_calibration caller=technician-demo role=technician status=invalid_input ms=0
+   2026-12-18 13:21:12,626 INFO mcp.audit tool=record_calibration caller=technician-demo role=technician status=invalid_input ms=0
+   2026-12-18 13:21:12,682 INFO mcp.audit tool=record_calibration caller=technician-demo role=technician status=invalid_input ms=0
+   2026-12-18 13:21:12,740 INFO mcp.audit tool=record_calibration caller=technician-demo role=technician status=invalid_input ms=0
+   2026-12-18 13:21:12,809 INFO mcp.audit tool=update_equipment_status caller=technician-demo role=technician status=invalid_input ms=0
+PASS  tokens never appear in any container log (got 0)
+REMOTE_FAILS=0
+RESULT: 0 failure(s). Log: /c/Users/pc/campus-lab-hub/evidence/bonus-tests-20261218T132044Z.log

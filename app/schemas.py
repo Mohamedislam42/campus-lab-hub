@@ -24,7 +24,7 @@ class EquipmentUpdate(BaseModel):
 class StatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     status: Status
-    performed_by: str = Field(min_length=1, max_length=100)
+    performed_by: str | None = Field(None, min_length=1, max_length=100)
     notes: str = Field("", max_length=2000)
 
 

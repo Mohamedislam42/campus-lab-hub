@@ -18,3 +18,9 @@ button { padding: .35rem .8rem; font: inherit; cursor: pointer; }
 .MAINTENANCE { background: #cfe2fb; }
 .OUT_OF_SERVICE { background: #f8cfcf; }
 #message { padding: .6rem 1rem; background: #fdeab5; border: 1px solid #d9b84a; }
+textarea { display: block; width: 100%; max-width: 44rem; padding: .35rem; font: inherit; }
+label.inline { display: flex; gap: .5rem; align-items: center; }
+label.inline input { width: auto; }
+#agent-steps li { margin-bottom: .6rem; }
+#agent-steps pre, #agent-answer { white-space: pre-wrap; background: #fff; border: 1px solid #d9dee4; padding: .5rem .7rem; max-height: 14rem; overflow: auto; }
+.fail { color: #a11; }

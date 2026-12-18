@@ -1,0 +1,15 @@
+user: viewer-demo viewer | model: gemini-3.5-flash-lite | secs: 2.3
+discovered: ['search_equipment', 'get_equipment_history', 'my_recent_activity']
+offered: ['search_equipment', 'get_equipment_history', 'my_recent_activity']
+  step: search_equipment {"status": "DUE"} ok
+  step: get_equipment_history {"equipment_id": 2} ok
+  step: get_equipment_history {"equipment_id": 6} ok
+answer: The following equipment is currently DUE for calibration:
+
+1. **Digital Oscilloscope 200 MHz** (`OSC-002`, LAB-101)
+   - Last history entry: **2026-12-18** (`CALIBRATION` by T1 test technician, Notes: "Annual calibration, within tolerance", Certificate: Yes)
+
+2. **Bench pH Meter** (`PHM-001`, LAB-201)
+   - Last history entry: **2026-09-10** (`STATUS_CHANGE` by Demo Technician, Notes: "CALIBRATED -> DUE", Certificate: No)
+
+No changes were made.

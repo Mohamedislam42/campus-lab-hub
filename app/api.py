@@ -1,12 +1,12 @@
-import secrets
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import config, storage
+from .auth import User, current_user, writer
 from .db import get_db
 from .models import CalibrationLog, Equipment, EventType, Status
 from .schemas import (
@@ -22,14 +22,16 @@ from .schemas import (
 router = APIRouter()
 
 
-def require_staff(x_staff_token: str = Header(default="")) -> None:
-    if not config.STAFF_TOKEN:
-        raise HTTPException(503, "STAFF_TOKEN is not configured")
-    if not secrets.compare_digest(x_staff_token.encode(), config.STAFF_TOKEN.encode()):
-        raise HTTPException(401, "invalid or missing X-Staff-Token")
+staff = [Depends(writer)]
 
 
-staff = [Depends(require_staff)]
+def who(user: User, claimed: str | None) -> str:
+    """A personal token always acts as its owner; the shared staff token must name the person."""
+    if user.personal:
+        return user.name
+    if not claimed:
+        raise HTTPException(422, "performed_by is required with the staff token")
+    return claimed
 
 
 def get_equipment_or_404(db: Session, equipment_id: int, lock: bool = False) -> Equipment:
@@ -99,7 +101,31 @@ def get_certificate_versions(log_id: int, db: Session = Depends(get_db)):
     return {"key": key, "versions": storage.list_versions(key)}
 
 
-# ---------- staff endpoints (X-Staff-Token) ----------
+# ---------- identity ----------
+
+
+@router.get("/me")
+def me(user: User = Depends(current_user)):
+    return {"name": user.name, "role": user.role, "can_write": user.can_write}
+
+
+@router.get("/me/logs", response_model=list[LogOut])
+def my_logs(
+    limit: int = Query(10, ge=1, le=50),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Log entries performed by the caller, newest first (scoped to the token's user)."""
+    query = (
+        select(CalibrationLog)
+        .where(CalibrationLog.performed_by == user.name)
+        .order_by(CalibrationLog.created_at.desc(), CalibrationLog.id.desc())
+        .limit(limit)
+    )
+    return db.scalars(query).all()
+
+
+# ---------- write endpoints (technician bearer token or X-Staff-Token) ----------
 
 
 @router.post("/equipment", response_model=EquipmentOut, status_code=201, dependencies=staff)
@@ -125,8 +151,14 @@ def update_equipment(equipment_id: int, data: EquipmentUpdate, db: Session = Dep
     return item
 
 
-@router.post("/equipment/{equipment_id}/status", response_model=EquipmentDetail, dependencies=staff)
-def update_status(equipment_id: int, data: StatusUpdate, db: Session = Depends(get_db)):
+@router.post("/equipment/{equipment_id}/status", response_model=EquipmentDetail)
+def update_status(
+    equipment_id: int,
+    data: StatusUpdate,
+    user: User = Depends(writer),
+    db: Session = Depends(get_db),
+):
+    performed_by = who(user, data.performed_by)
     item = get_equipment_or_404(db, equipment_id, lock=True)
     if item.status == data.status:
         raise HTTPException(409, f"status is already {data.status.value}")
@@ -137,7 +169,7 @@ def update_status(equipment_id: int, data: StatusUpdate, db: Session = Depends(g
             equipment_id=item.id,
             event_type=EventType.STATUS_CHANGE,
             event_date=date.today(),
-            performed_by=data.performed_by,
+            performed_by=performed_by,
             notes=f"{change}: {data.notes}" if data.notes else change,
         )
     )
@@ -146,18 +178,20 @@ def update_status(equipment_id: int, data: StatusUpdate, db: Session = Depends(g
     return item
 
 
-@router.post(
-    "/equipment/{equipment_id}/logs", response_model=LogOut, status_code=201, dependencies=staff
-)
+@router.post("/equipment/{equipment_id}/logs", response_model=LogOut, status_code=201)
 def create_log(
     equipment_id: int,
     event_type: EventType = Form(),
     event_date: date = Form(),
-    performed_by: str = Form(min_length=1, max_length=100),
+    performed_by: str | None = Form(None, min_length=1, max_length=100),
     notes: str = Form("", max_length=2000),
     file: UploadFile | None = File(None),
+    user: User = Depends(writer),
     db: Session = Depends(get_db),
 ):
+    performed_by = who(user, performed_by)
+    if event_date > date.today():
+        raise HTTPException(422, "event_date cannot be in the future")
     if event_type == EventType.STATUS_CHANGE:
         raise HTTPException(422, "use POST /equipment/{id}/status to change status")
     item = get_equipment_or_404(db, equipment_id)
@@ -180,12 +214,19 @@ def create_log(
     return log
 
 
-@router.patch("/logs/{log_id}", response_model=LogOut, dependencies=staff)
-def update_log(log_id: int, data: LogUpdate, db: Session = Depends(get_db)):
+@router.patch("/logs/{log_id}", response_model=LogOut)
+def update_log(
+    log_id: int, data: LogUpdate, user: User = Depends(writer), db: Session = Depends(get_db)
+):
     log = get_log_or_404(db, log_id)
     if log.event_type == EventType.STATUS_CHANGE:
         raise HTTPException(409, "STATUS_CHANGE entries cannot be edited")
-    for field, value in data.model_dump(exclude_none=True).items():
+    if user.personal and log.performed_by != user.name:
+        raise HTTPException(403, "you can only edit your own log entries")
+    changes = data.model_dump(exclude_none=True)
+    if user.personal:
+        changes.pop("performed_by", None)  # a personal token cannot re-attribute an entry
+    for field, value in changes.items():
         setattr(log, field, value)
     db.commit()
     return log

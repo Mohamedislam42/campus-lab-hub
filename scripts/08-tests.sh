@@ -11,7 +11,7 @@ source "$(dirname "$0")/lib.sh"
 check_aws
 need PUBLIC_IP S3_BUCKET INSTANCE_ID
 
-BASE="http://$PUBLIC_IP"
+BASE="https://${PUBLIC_HOST:-$PUBLIC_IP}"   # HTTPS via Caddy since the bonus (10-https.sh)
 OUT="$EVIDENCE_DIR/tests-$(date -u +%Y%m%dT%H%M%SZ).log"
 FAILS=0
 redact() { sed -E 's/\?X-Amz-[^"[:space:]]*/?X-Amz-...(signature and token redacted)/g'; }
@@ -63,7 +63,7 @@ ssh_ec2 'cd /opt/campus-lab-hub
   echo; echo "--- app resolves db by service name on labnet:"; docker compose exec -T app getent hosts db
   echo "--- db readiness from inside db container:"; docker compose exec -T db sh -c "pg_isready -h 127.0.0.1 -U \$POSTGRES_USER"
   echo "--- networks:"; docker network inspect campus-lab-hub_labnet -f "{{range .Containers}}{{.Name}} {{.IPv4Address}}{{println}}{{end}}"
-  echo "--- host listeners (expect :80, no :5432):"; sudo ss -ltn | grep -E ":(80|5432)\b" || true
+  echo "--- host listeners (expect :443, no :5432/:8000/:8001):"; sudo ss -ltn | grep -E ":(80|443|5432|8000|8001)\b" || true
   echo "--- health status:"; for c in app db; do docker inspect -f "{{.Name}} {{.State.Health.Status}}" campus-lab-hub-$c-1; done
   echo "--- last app log lines:"; docker compose logs --tail 5 app'
 H=$(curl -sS "$BASE/health"); echo "public /health -> $H"
@@ -111,8 +111,10 @@ echo "log still listed: $SEEN ; certificate download -> $C"
 
 # ---------------------------------------------------------------- T6 network + IAM
 header T6-Security "1 allowed path, 2+ blocked paths, IAM allow/deny" \
-  "HTTP 80 open; TCP 5432 from internet blocked; SSH from other networks blocked (manual); S3 allowed, iam:CreateUser denied"
-H=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE/health"); echo "allowed: HTTP 80 from internet -> $H"
+  "HTTPS 443 open; TCP 80, 5432 and 8000 from internet blocked; SSH from other networks blocked (manual); S3 allowed, iam:CreateUser denied"
+H=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE/health"); echo "allowed: HTTPS 443 from internet -> $H"
+if timeout 8 bash -c "echo > /dev/tcp/$PUBLIC_IP/80" 2>/dev/null; then P80=open; else P80=blocked; fi
+echo "blocked: TCP $PUBLIC_IP:80 from internet -> $P80"
 if timeout 8 bash -c "echo > /dev/tcp/$PUBLIC_IP/5432" 2>/dev/null; then P=open; else P="blocked (no response within 8 s)"; fi
 echo "blocked: TCP $PUBLIC_IP:5432 from internet -> $P"
 if timeout 8 bash -c "echo > /dev/tcp/$PUBLIC_IP/8000" 2>/dev/null; then P8=open; else P8="blocked"; fi
@@ -128,8 +130,8 @@ ssh_ec2 "aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]
   echo '-- denied: iam create-user'
   aws iam create-user --user-name t6-denied-test 2>&1 | sed -E 's/[0-9]{12}/<acct>/g' | tail -1" | tee /tmp/t6-iam.txt
 DENIED=$(grep -c "AccessDenied" /tmp/t6-iam.txt || true)
-[ "$H" = 200 ] && [[ "$P" == blocked* ]] && [ "$DENIED" -ge 1 ] \
-  && result T6 PASS "80 allowed; 5432 and 8000 blocked; iam:CreateUser AccessDenied" \
+[ "$H" = 200 ] && [[ "$P" == blocked* ]] && [ "$P80" = blocked ] && [ "$DENIED" -ge 1 ] \
+  && result T6 PASS "443 allowed; 80, 5432 and 8000 blocked; iam:CreateUser AccessDenied" \
   || result T6 FAIL "http=$H 5432=$P denied=$DENIED"
 
 # ---------------------------------------------------------------- T8

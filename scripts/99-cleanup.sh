@@ -2,7 +2,7 @@
 # 99-cleanup.sh - delete every resource the other scripts created, in dependency order (R8).
 #
 # DESTRUCTIVE. Runs only with CONFIRM=yes:   CONFIRM=yes bash scripts/99-cleanup.sh
-# Order:    instance -> volumes -> snapshots -> bucket (all versions) -> key pair -> SG -> route tables
+# Order:    instance -> Elastic IP -> volumes -> snapshots -> bucket (all versions) -> key pair -> SG -> route tables
 #           -> subnets -> IGW -> VPC.  Each step is skipped if its ID is missing, and errors in one
 #           step do not stop the rest. Finishes with a check that nothing tagged Project=campus-lab-hub remains.
 
@@ -17,6 +17,11 @@ if [ -n "${INSTANCE_ID:-}" ]; then
   log "Terminating instance $INSTANCE_ID"
   run "$AWS" ec2 terminate-instances --instance-ids "$INSTANCE_ID" --output text
   run "$AWS" ec2 wait instance-terminated --instance-ids "$INSTANCE_ID"
+fi
+
+if [ -n "${EIP_ALLOC_ID:-}" ]; then
+  log "Releasing Elastic IP $EIP_ALLOC_ID"
+  run "$AWS" ec2 release-address --allocation-id "$EIP_ALLOC_ID"
 fi
 
 for v in "${RESTORED_VOLUME_ID:-}" "${DATA_VOLUME_ID:-}"; do

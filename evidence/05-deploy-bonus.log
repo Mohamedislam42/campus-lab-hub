@@ -1,0 +1,92 @@
+
+==> Packaging source (no .env, no data, no venv)
+
+==> Unpacking, writing .env on the instance, building and starting
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+#0 building with "default" instance using docker driver
+
+#1 [app internal] load build definition from Dockerfile
+#1 transferring dockerfile: 884B done
+#1 DONE 0.0s
+
+#2 [app internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.2s
+
+#3 [app internal] load .dockerignore
+#3 transferring context: 195B done
+#3 DONE 0.0s
+
+#4 [app runtime 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [app internal] load build context
+#5 transferring context: 14.43kB done
+#5 DONE 0.0s
+
+#6 [app runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends curl     && rm -rf /var/lib/apt/lists/*     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin appuser
+#6 CACHED
+
+#7 [app builder 4/4] RUN pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [app runtime 3/6] WORKDIR /srv
+#8 CACHED
+
+#9 [app builder 2/4] RUN python -m venv /opt/venv
+#9 CACHED
+
+#10 [app builder 3/4] COPY requirements.txt .
+#10 CACHED
+
+#11 [app runtime 4/6] COPY --from=builder /opt/venv /opt/venv
+#11 CACHED
+
+#12 [app runtime 5/6] COPY app ./app
+#12 CACHED
+
+#13 [app runtime 6/6] COPY mcpserver ./mcpserver
+#13 DONE 0.1s
+
+#14 [app] exporting to image
+#14 exporting layers 0.0s done
+#14 writing image sha256:089143f3b1920e9ec91094372e642be9f7c2c7ea6f3c3cb5ee27abdcf446c2ae done
+#14 naming to docker.io/library/campus-lab-hub-app:latest done
+#14 DONE 0.0s
+
+#15 [app] resolving provenance for metadata file
+#15 DONE 0.0s
+ app  Built
+ Container campus-lab-hub-db-1  Running
+ Container campus-lab-hub-proxy-1  Stopping
+ Container campus-lab-hub-mcp-1  Stopping
+ Container campus-lab-hub-proxy-1  Stopped
+ Container campus-lab-hub-mcp-1  Stopped
+ Container campus-lab-hub-app-1  Recreate
+ Container campus-lab-hub-app-1  Recreated
+ Container campus-lab-hub-proxy-1  Created
+ Container campus-lab-hub-mcp-1  Recreate
+ Container campus-lab-hub-mcp-1  Recreated
+ Container campus-lab-hub-db-1  Waiting
+ Container campus-lab-hub-db-1  Healthy
+ Container campus-lab-hub-app-1  Starting
+ Container campus-lab-hub-app-1  Started
+ Container campus-lab-hub-app-1  Waiting
+ Container campus-lab-hub-app-1  Waiting
+ Container campus-lab-hub-app-1  Healthy
+ Container campus-lab-hub-proxy-1  Starting
+ Container campus-lab-hub-app-1  Healthy
+ Container campus-lab-hub-mcp-1  Starting
+ Container campus-lab-hub-proxy-1  Started
+ Container campus-lab-hub-mcp-1  Started
+NAME                     IMAGE                       COMMAND                  SERVICE   CREATED          STATUS                                     PORTS
+campus-lab-hub-app-1     campus-lab-hub-app:latest   "uvicorn app.main:ap…"   app       33 seconds ago   Up 31 seconds (healthy)                    8000/tcp
+campus-lab-hub-db-1      postgres:16                 "docker-entrypoint.s…"   db        28 minutes ago   Up 28 minutes (healthy)                    5432/tcp
+campus-lab-hub-mcp-1     campus-lab-hub-app:latest   "python mcpserver/se…"   mcp       32 seconds ago   Up Less than a second (health: starting)   8000/tcp
+campus-lab-hub-proxy-1   caddy:2.10-alpine           "caddy run --config …"   proxy     3 minutes ago    Up Less than a second                      80/tcp, 2019/tcp, 443/udp, 0.0.0.0:443->443/tcp, :::443->443/tcp
+seed: 0 equipment added, 8 already present
+
+==> Public HTTPS check from this machine (first deploy: Caddy may need ~30 s for the certificate)
+{"status":"ok","db":"ok","s3":"ok"}  [HTTP 200]
+App URL: https://35-153-86-60.sslip.io/    MCP URL: https://35-153-86-60.sslip.io/mcp

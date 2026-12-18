@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}AI agent{% endblock %}
+{% block content %}
+<h1>AI agent</h1>
+<p class="muted">The agent ({{ model }}) discovers its tools at runtime from the lab hub's MCP server and acts
+with <em>your</em> token: a viewer token can only read; a technician token can also record work, and every
+change is logged under your name.</p>
+<form id="agent-form">
+  <label>Your personal API token (kept in this browser tab only)
+    <input id="agent-token" type="password" autocomplete="off" required>
+  </label>
+  <label>Task
+    <textarea id="agent-prompt" rows="3" maxlength="2000" required>Which equipment is DUE for calibration, and what was the last entry in the history of each one?</textarea>
+  </label>
+  <label class="inline"><input id="agent-writes" type="checkbox"> Allow changes (write tools) for this request</label>
+  <button id="agent-run">Run agent</button>
+</form>
+<section id="agent-out" hidden>
+  <p class="muted" id="agent-meta"></p>
+  <h2>Tool calls</h2>
+  <ol id="agent-steps"></ol>
+  <h2>Answer</h2>
+  <pre id="agent-answer"></pre>
+</section>
+{% endblock %}

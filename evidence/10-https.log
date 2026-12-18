@@ -1,0 +1,15 @@
+
+==> Allocating an Elastic IP
+
+==> Associating eipalloc-0d448ebc23de7aa4b with i-0ac217720099b1c7e
+
+==> Security group sg-09b7b22d8768cf7c0: allow 443, remove 80
+----------------------------------------------------
+|              DescribeSecurityGroups              |
++-----+----------------------+---------------------+
+|  22 |  <admin-ip>/32  |  SSH admin only     |
+|  443|  0.0.0.0/0           |  HTTPS app and MCP  |
++-----+----------------------+---------------------+
+Public IP:   35.153.86.60 (Elastic)
+HTTPS host:  https://35-153-86-60.sslip.io/   MCP: https://35-153-86-60.sslip.io/mcp
+Next: bash scripts/05-deploy.sh

@@ -10,9 +10,9 @@ source "$(dirname "$0")/lib.sh"
 check_aws
 need INSTANCE_ID PUBLIC_IP TEST_EQ_ID
 
-count() { curl -fsS "http://$1/equipment/$TEST_EQ_ID" | python -c 'import json,sys; print(len(json.load(sys.stdin)["logs"]))'; }
+count() { curl -fsS "https://$1/equipment/$TEST_EQ_ID" | python -c 'import json,sys; print(len(json.load(sys.stdin)["logs"]))'; }
 
-BEFORE=$(count "$PUBLIC_IP"); OLD_IP=$PUBLIC_IP
+BEFORE=$(count "${PUBLIC_HOST:-$PUBLIC_IP}"); OLD_IP=$PUBLIC_IP
 echo "before: equipment $TEST_EQ_ID has $BEFORE log entries"
 
 log "Stopping $INSTANCE_ID"
@@ -25,13 +25,14 @@ START=$(date +%s)
 PUBLIC_IP=$("$AWS" ec2 describe-instances --instance-ids "$INSTANCE_ID" \
   --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
 save PUBLIC_IP "$PUBLIC_IP"
-[ "$PUBLIC_IP" != "$OLD_IP" ] && echo "public IP changed after stop/start (expected without an Elastic IP)"
+[ "$PUBLIC_IP" != "$OLD_IP" ] && echo "public IP changed after stop/start (expected without an Elastic IP)" \
+  || echo "public IP unchanged after stop/start (Elastic IP from 10-https.sh)"
 
 for i in $(seq 1 60); do
-  curl -fsS --max-time 5 "http://$PUBLIC_IP/health" >/dev/null 2>&1 && break; sleep 5
+  curl -fsS --max-time 5 "https://${PUBLIC_HOST:-$PUBLIC_IP}/health" >/dev/null 2>&1 && break; sleep 5
 done
 echo "app answered $(( $(date +%s) - START )) s after start-instances (measured)"
 ssh_ec2 'findmnt /data; cd /opt/campus-lab-hub && docker compose ps --format "{{.Name}} {{.Status}}"'
-AFTER=$(count "$PUBLIC_IP")
+AFTER=$(count "${PUBLIC_HOST:-$PUBLIC_IP}")
 echo "after: equipment $TEST_EQ_ID has $AFTER log entries"
 [ "$BEFORE" = "$AFTER" ] && echo "PERSISTENCE AFTER STOP/START: PASS" || { echo "FAIL"; exit 1; }

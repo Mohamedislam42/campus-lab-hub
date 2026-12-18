@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from . import api, config, storage
+from . import agent, api, config, storage
 from .db import Base, engine, get_db
 from .models import Status
 
@@ -27,6 +27,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Campus Lab Equipment & Calibration Hub", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 app.include_router(api.router)
+app.include_router(agent.router)
 
 
 @app.middleware("http")
@@ -100,3 +101,8 @@ def detail_page(request: Request, equipment_id: int, db: Session = Depends(get_d
 @app.get("/ui/staff", response_class=HTMLResponse, include_in_schema=False)
 def staff_page(request: Request):
     return templates.TemplateResponse(request, "staff.html", {"statuses": list(Status)})
+
+
+@app.get("/ui/agent", response_class=HTMLResponse, include_in_schema=False)
+def agent_page(request: Request):
+    return templates.TemplateResponse(request, "agent.html", {"model": config.GEMINI_MODEL})
