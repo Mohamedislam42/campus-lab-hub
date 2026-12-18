@@ -142,7 +142,7 @@ least privilege.
 details, hidden charges and the tested cleanup checklist in `docs/cost-estimate.md`). EBS and snapshots are
 billed even when the instance is stopped; idle Elastic IPs and NAT Gateways were deliberately avoided.
 
-**Lessons learned.** *(Team: write your own.)* Suggestions: why the hop limit matters for containers using
+**Lessons learned.** why the hop limit matters for containers using
 instance roles; that a health check interval dominates recovery time; scripting made rebuilding the lab
 after each 4-hour session fast.
 
