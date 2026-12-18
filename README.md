@@ -83,6 +83,9 @@ Run from the repository root. Each script is idempotent and records the IDs it c
 | 5 | `bash scripts/05-deploy.sh` | Copy source, generate `.env` **on the instance**, `docker compose up -d --build`, seed, health check |
 | 6 | `bash scripts/06-checks.sh` | Read-only status report: EC2, EBS, S3, CloudWatch, Docker (saved to `evidence/`) |
 | 7 | `bash scripts/07-snapshot-restore.sh` | Snapshot `/data`, restore to a new volume, verify a marker file, delete the temporary volume |
+| 8 | `bash scripts/08-tests.sh` | Automated tests T1–T4, T6 (network + IAM), T8 (saved to `evidence/`) |
+| 9 | `bash scripts/09-stop-start-test.sh` | Stop/start the instance and prove the data survives (stops it for ~2 min) |
+| 98 | `bash scripts/98-cleanup-test.sh` | Tests the cleanup script on a separate throwaway stack (real stack untouched) |
 | 99 | `CONFIRM=yes bash scripts/99-cleanup.sh` | Delete everything above, in dependency order |
 
 The app is then at `http://<PUBLIC_IP>/` (`PUBLIC_IP` is in `state.env`).

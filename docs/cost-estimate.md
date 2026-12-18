@@ -43,7 +43,16 @@ both columns at full price.
 | CloudWatch detailed monitoring / alarms | Per-metric charges | Basic (free) monitoring only |
 | Larger instance type for builds | Easy to forget to downsize | `t3.small` fixed in `03-ec2.sh` |
 
-## Cleanup checklist (tested: see evidence/99-cleanup.log)
+## Cleanup checklist
+
+**How it was tested.** `scripts/99-cleanup.sh` was run on a separate throwaway stack built by
+`scripts/98-cleanup-test.sh` (own name prefix and state file, so the real stack was untouched): VPC, 2 subnets,
+2 route tables, IGW, security group, a versioned bucket holding 2 object versions, a volume, a snapshot and a
+key pair. An independent check afterwards found **none** of them left (`evidence/98-cleanup-test.log`).
+The first run of this test **found a bug**: old S3 versions were not deleted on Windows (the AWS CLI added a
+hidden `\r` to each version ID), which would have left the bucket and its storage charges behind. Fixed in
+`scripts/lib.sh` and re-tested: PASS. Not covered by the throwaway test: `terminate-instances` (no instance
+launched, to save credit); it runs in the final cleanup of the real stack below.
 
 1. `CONFIRM=yes bash scripts/99-cleanup.sh`
 2. EC2 console → Instances: project instance **terminated**.

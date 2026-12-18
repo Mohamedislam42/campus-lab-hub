@@ -9,10 +9,10 @@ set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPTS_DIR/.." && pwd)"
-STATE_FILE="$ROOT_DIR/state.env"
+STATE_FILE="${STATE_FILE:-$ROOT_DIR/state.env}"   # override to manage a separate stack
 EVIDENCE_DIR="$ROOT_DIR/evidence"
 
-PROJECT="campus-lab-hub"
+PROJECT="${PROJECT:-campus-lab-hub}"           # tag/name prefix of every resource
 export AWS_DEFAULT_REGION="${AWS_REGION:-us-east-1}"
 # Path the AWS CLI can open: on Windows (Git Bash) convert /c/... to C:/...; elsewhere unchanged
 native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
@@ -20,7 +20,9 @@ AWS_BIN="${AWS_CLI:-aws}"        # override with AWS_CLI=/path/to/aws if aws is 
 case "$AWS_BIN" in */*) AWS_BIN="$(native_path "$AWS_BIN")" ;; esac
 # Git Bash on Windows rewrites arguments that look like paths (/dev/xvda -> C:/Program Files/Git/dev/xvda);
 # switch that off for AWS CLI calls only (other tools such as curl need it for /dev/null, /tmp).
-aws_cmd() { MSYS_NO_PATHCONV=1 "$AWS_BIN" "$@"; }
+# Also strip Windows CR line endings from output (the AWS CLI on Windows prints \r\n, which breaks
+# "while read" loops over IDs). pipefail (set above) keeps the CLI exit status.
+aws_cmd() { MSYS_NO_PATHCONV=1 "$AWS_BIN" "$@" | tr -d '\r'; }
 AWS=aws_cmd
 KEY_FILE="${KEY_FILE:-$HOME/.ssh/${PROJECT}-key.pem}"
 

@@ -1,0 +1,225 @@
+# Test run 2026-12-18 12:52:02 UTC against http://34.204.7.53
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+
+==================== T1-Reachability ====================
+Goal: a user reaches the EC2 app and completes a workflow (staff records a calibration; a viewer finds it)
+Expected: home page 200; search returns OSC-002; staff POST 201; viewer sees the new log
+GET / -> 200
+[{"id":2,"asset_code":"OSC-002","name":"Digital Oscilloscope 200 MHz","lab_room":"LAB-101","status":"DUE","created_at":"2026-12-18T12:04:30.589997Z","updated_at":"2026-12-18T12:04:30.589997Z"}]
+equipment id = 2
+Staff: POST /equipment/2/logs (CALIBRATION + certificate PDF)
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+201
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+created log id = 16
+{
+    "id": 2,
+    "asset_code": "OSC-002",
+    "name": "Digital Oscilloscope 200 MHz",
+    "lab_room": "LAB-101",
+    "status": "DUE",
+    "created_at": "2026-12-18T12:04:30.589997Z",
+    "updated_at": "2026-12-18T12:04:30.589997Z",
+    "logs": [
+        {
+            "id": 16,
+            "equipment_id": 2,
+            "event_type": "CALIBRATION",
+            "event_date": "2026-12-18",
+            "performed_by": "T1 test technician",
+            "notes": "Annual calibration, within tolerance",
+            "s3_key": "certificates/OSC-002/d3a7a5e8-7850-4b92-b6d1-c08007768586_cert-v1.pdf",
+            "created_at": "2026-12-18T12:52:07.174198Z"
+        },
+        {
+            "id": 15,
+            "equipment_id": 2,
+            "event_type": "CALIBRATION",
+            "event_date": "2026-12-18",
+            "performed_by": "T1 test technician",
+            "notes": "Annual calibration, within tolerance",
+            "s3_key": "certificates/OSC-002/60fad1cd-a09b-4960-8bbd-5e229dadee74_cert-v1.pdf",
+            "created_at": "2026-12-18T12:06:27.809008Z"
+        },
+        {
+-> T1: PASS | actual: home 200, POST 201, log visible to viewer
+
+Negative check: staff endpoint without token
+POST without X-Staff-Token -> 401
+-> T1b: PASS | actual: 401 without token
+
+==================== T2-Container-cooperation ====================
+Goal: app and db cooperate over the Compose network; status, health, logs shown
+Expected: both containers healthy; app resolves db on labnet; db port not published; /health db=ok
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+campus-lab-hub-app-1   campus-lab-hub-app:latest   "uvicorn app.main:ap…"   app       45 minutes ago   Up 32 minutes (healthy)   0.0.0.0:80->8000/tcp, [::]:80->8000/tcp
+campus-lab-hub-db-1    postgres:16                 "docker-entrypoint.s…"   db        45 minutes ago   Up 32 minutes (healthy)   5432/tcp
+
+--- app resolves db by service name on labnet:
+172.18.0.3      db
+--- db readiness from inside db container:
+127.0.0.1:5432 - accepting connections
+--- networks:
+campus-lab-hub-db-1 172.18.0.3/16
+campus-lab-hub-app-1 172.18.0.2/16
+
+--- host listeners (expect :80, no :5432):
+LISTEN 0      4096         0.0.0.0:80         0.0.0.0:*   
+LISTEN 0      4096            [::]:80            [::]:*   
+--- health status:
+/campus-lab-hub-app-1 healthy
+/campus-lab-hub-db-1 healthy
+--- last app log lines:
+app-1  | INFO:     <admin-ip>:61878 - "GET /equipment?asset_code=OSC-002 HTTP/1.1" 200 OK
+app-1  | INFO:     34.204.7.53:35274 - "POST /equipment/2/logs HTTP/1.1" 201 Created
+app-1  | INFO:     <admin-ip>:61882 - "GET /equipment/2 HTTP/1.1" 200 OK
+app-1  | INFO:     <admin-ip>:61883 - "GET /equipment/2 HTTP/1.1" 200 OK
+app-1  | INFO:     <admin-ip>:61884 - "POST /equipment/2/logs HTTP/1.1" 401 Unauthorized
+public /health -> {"status":"ok","db":"ok","s3":"ok"}
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+-> T2: PASS | actual: both healthy, db reached over labnet, 5432 not on host
+
+==================== T4-Storage-protection ====================
+Goal: S3 versioning keeps the previous certificate; access only via presigned URL
+Expected: PUT v2 -> 2 versions; presigned latest + old version 200; plain object URL 403
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+PUT certificate v2 -> 200
+{
+    "key": "certificates/OSC-002/d3a7a5e8-7850-4b92-b6d1-c08007768586_cert-v1.pdf",
+    "versions": [
+        {
+            "version_id": "xcVURV7IjHK_v8jTjZkUXDwfRlKomziG",
+            "is_latest": true,
+            "last_modified": "2026-12-18T12:52:21+00:00",
+            "size": 64
+        },
+        {
+            "version_id": "wu_1SGrxoeGRw5USq1bBjclSffvG8ZPv",
+            "is_latest": false,
+            "last_modified": "2026-12-18T12:52:08+00:00",
+            "size": 52
+        }
+    ]
+}
+AWS CLI view of the same object:
+------------------------------------------------------------------------------------
+|                                ListObjectVersions                                |
++--------+----------------------------+-------+------------------------------------+
+| Latest |         Modified           | Size  |              Version               |
++--------+----------------------------+-------+------------------------------------+
+|  True  |  2026-12-18T12:52:21.000Z  |  64   |  xcVURV7IjHK_v8jTjZkUXDwfRlKomziG  |
+|  False |  2026-12-18T12:52:08.000Z  |  52   |  wu_1SGrxoeGRw5USq1bBjclSffvG8ZPv  |
++--------+----------------------------+-------+------------------------------------+
+presigned (latest): https://campus-lab-hub-certs-412009642214-94356.s3.amazonaws.com/certificates/OSC-002/d3a7a5e8-7850-4b92-b6d1-c08007768586_cert-v1.pdf?X-Amz-...(signature and token redacted)
+GET presigned latest -> 200 : % Calibration certificate OSC-002 v2 (corrected)
+GET presigned old version -> 200 : % Calibration certificate OSC-002 v1
+GET plain object URL (no signature) -> 403
+-> T4: PASS | actual: 2 versions; presigned 200/200; unsigned 403
+
+==================== T3-Persistence ====================
+Goal: the saved record and file survive recreation of both containers
+Expected: after 'docker compose up -d --force-recreate' the T1 log and its certificate are still there
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+campus-lab-hub-app-1 created 2026-12-18 12:06:50 +0000 UTC
+campus-lab-hub-db-1 created 2026-12-18 12:06:50 +0000 UTC
+ Container campus-lab-hub-app-1  Stopping
+ Container campus-lab-hub-app-1  Stopped
+ Container campus-lab-hub-db-1  Recreate
+ Container campus-lab-hub-db-1  Recreated
+ Container campus-lab-hub-app-1  Recreate
+ Container campus-lab-hub-app-1  Recreated
+ Container campus-lab-hub-db-1  Starting
+ Container campus-lab-hub-db-1  Started
+ Container campus-lab-hub-db-1  Waiting
+ Container campus-lab-hub-db-1  Healthy
+ Container campus-lab-hub-app-1  Starting
+ Container campus-lab-hub-app-1  Started
+campus-lab-hub-app-1 created 2026-12-18 12:52:28 +0000 UTC Up 33 seconds (healthy)
+campus-lab-hub-db-1 created 2026-12-18 12:52:28 +0000 UTC Up 44 seconds (healthy)
+log still listed: 1 ; certificate download -> 200
+-> T3: PASS | actual: record and certificate present after recreate
+
+==================== T6-Security ====================
+Goal: 1 allowed path, 2+ blocked paths, IAM allow/deny
+Expected: HTTP 80 open; TCP 5432 from internet blocked; SSH from other networks blocked (manual); S3 allowed, iam:CreateUser denied
+allowed: HTTP 80 from internet -> 200
+blocked: TCP 34.204.7.53:5432 from internet -> blocked (no response within 8 s)
+blocked: TCP 34.204.7.53:8000 (container port) from internet -> blocked
+security group rules:
+[
+    {
+        "Port": 80,
+        "Proto": "tcp",
+        "Sources": [
+            "0.0.0.0/0"
+        ]
+    },
+    {
+        "Port": 22,
+        "Proto": "tcp",
+        "Sources": [
+            "<admin-ip>/32"
+        ]
+    }
+]
+IAM from the instance (instance profile credentials):
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+arn:aws:sts::<acct>:assumed-role/LabRole/i-0ac217720099b1c7e
+-- allowed: s3api list-object-versions
+4
+-- denied: iam create-user
+aws: [ERROR]: An error occurred (AccessDenied) when calling the CreateUser operation: User: arn:aws:sts::<acct>:assumed-role/LabRole/i-0ac217720099b1c7e is not authorized to perform: iam:CreateUser on resource: arn:aws:iam::<acct>:user/t6-denied-test because no identity-based policy allows the iam:CreateUser action. Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3im4xbqtma6r5dscficyfcsax for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 3im4xbqtma6r5dscficyfcsax
+-> T6: PASS | actual: 80 allowed; 5432 and 8000 blocked; iam:CreateUser AccessDenied
+
+==================== T8-Operational-failure ====================
+Goal: diagnose and recover a crashed and a stopped app container
+Expected: (a) killed process is restarted automatically by the restart policy; (b) stopped container -> site down -> diagnosed -> restored
+(a) kill -9 the app process from the host (a real crash; 'docker kill' would count as a manual stop)
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+after kill: status=running restarts=1
+recovered: status=running health=healthy restarts=1
+
+(b) stop the app container (no automatic restart after a manual stop)
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+symptom: public /health -> 000
+diagnosis:
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+campus-lab-hub-app-1 Exited (0) 5 seconds ago
+campus-lab-hub-db-1 Up About a minute (healthy)
+app-1  | INFO:     Waiting for application shutdown.
+app-1  | INFO:     Application shutdown complete.
+app-1  | INFO:     Finished server process [1]
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+recovery: docker compose up -d app -> /health 200 after 35s (measured, includes health check)
+-> T8: PASS | actual: down detected, recovered in 35s
+
+==================== SUMMARY: 0 failed ====================
+saved: /c/Users/pc/campus-lab-hub/evidence/tests-20261218T125202Z.log

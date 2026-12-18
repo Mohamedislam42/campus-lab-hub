@@ -21,6 +21,9 @@ Public IP at test time: 13.222.228.196 (changes after stop/start). Home/admin IP
 | T8a | Crash → automatic recovery | `kill -9` the app process from the host | Docker restarts it (`restart: unless-stopped`) | restarted (RestartCount 0 → 1), healthy again after **32 s** | PASS | `evidence/t8a-crash-autorestart.log` |
 | T8b | Stopped container → diagnose → recover | `docker stop` app; observe; `docker compose ps -a`, `logs`; `docker compose up -d app` | site down then restored | `/health` no response (000); `ps` showed `Exited (137)`; restored, `/health` 200 after **34 s** | PASS | `evidence/tests-*.log` (T8) |
 
+| R8 | Cleanup checklist works | `scripts/98-cleanup-test.sh`: build throwaway stack → `99-cleanup.sh` → independent check | nothing left | 1st run: bucket left behind (CR bug in version IDs) → fixed → 2nd run: 0 VPCs, subnets, route tables, IGWs, SGs, volumes, snapshots, key pairs; bucket not found | PASS (after fix) | `evidence/98-cleanup-test.log` |
+| re-run | Whole suite again after the stop/start (new IP 34.204.7.53) | `scripts/08-tests.sh` | 0 failures | 0 failures (T8a now uses `kill -9`: auto-restart confirmed) | PASS | `evidence/tests-20261218T125202Z.log` |
+
 ## Observations
 
 - **`docker kill` is a manual stop.** Our first T8a attempt used `docker kill`; Docker did *not* restart the

@@ -1,0 +1,96 @@
+
+==> Creating throwaway network and bucket
+
+==> Creating VPC 10.0.0.0/16
+
+==> Creating and attaching Internet Gateway
+
+==> Creating public subnet 10.0.1.0/24 in us-east-1a
+
+==> Creating private subnet 10.0.2.0/24 in us-east-1a
+
+==> Public route table: 0.0.0.0/0 -> IGW
+
+==> Private route table: local route only (no Internet Gateway, no NAT)
+
+==> Security group: HTTP 80 from anywhere, SSH 22 only from <admin-ip>/32
+
+==> Network ready
+
+==> Creating bucket clh-cleanup-test-certs-412009642214-98653
+
+==> Block Public Access: all four settings on
+
+==> Versioning: Enabled
+
+==> Default encryption: SSE-S3 (AES256)
+
+==> Adding an object with two versions
+
+==> Adding a volume, a snapshot and a key pair
+
+==> BEFORE cleanup: resources of the throwaway stack
+VPC: vpc-07b9cb03d49e1c02f  subnets: subnet-0694f8c976fbb2e19 subnet-0658cfe10f7e5fb30  route tables: rtb-00cb11701dfe89b60 rtb-05905ea023a25bc01
+IGW: igw-01a29a5e9a1280edc  SG: sg-06364a34d9eb5f045  volume: vol-00d8f62dac83411ff  snapshot: snap-0bfe8ee34b2688cf6  bucket: clh-cleanup-test-certs-412009642214-98653
+object versions in bucket: 2
+
+==> Running the real cleanup script
+
+==> Deleting volume vol-00d8f62dac83411ff
++ aws_cmd ec2 delete-volume --volume-id vol-00d8f62dac83411ff
+
+==> Deleting project snapshots
++ aws_cmd ec2 delete-snapshot --snapshot-id snap-0bfe8ee34b2688cf6
+
+==> Emptying (all versions and delete markers) and deleting bucket clh-cleanup-test-certs-412009642214-98653
++ aws_cmd s3api delete-bucket --bucket clh-cleanup-test-certs-412009642214-98653
+
+==> Deleting key pair (local file /c/Users/pc/campus-lab-hub/.cleanup-test-key.pem is kept; delete it yourself if no longer needed)
++ aws_cmd ec2 delete-key-pair --key-name clh-cleanup-test-key
+{
+    "Return": true,
+    "KeyPairId": "key-00465d885360cda63"
+}
+
+==> Deleting security group
++ aws_cmd ec2 delete-security-group --group-id sg-06364a34d9eb5f045
+{
+    "Return": true,
+    "GroupId": "sg-06364a34d9eb5f045"
+}
+
+==> Deleting route table rtb-00cb11701dfe89b60
++ aws_cmd ec2 disassociate-route-table --association-id rtbassoc-064a539f9eca4ceb0
++ aws_cmd ec2 delete-route-table --route-table-id rtb-00cb11701dfe89b60
+
+==> Deleting route table rtb-05905ea023a25bc01
++ aws_cmd ec2 disassociate-route-table --association-id rtbassoc-043981c29e6c7cbab
++ aws_cmd ec2 delete-route-table --route-table-id rtb-05905ea023a25bc01
+
+==> Deleting subnet subnet-0694f8c976fbb2e19
++ aws_cmd ec2 delete-subnet --subnet-id subnet-0694f8c976fbb2e19
+
+==> Deleting subnet subnet-0658cfe10f7e5fb30
++ aws_cmd ec2 delete-subnet --subnet-id subnet-0658cfe10f7e5fb30
+
+==> Detaching and deleting Internet Gateway
++ aws_cmd ec2 detach-internet-gateway --internet-gateway-id igw-01a29a5e9a1280edc --vpc-id vpc-07b9cb03d49e1c02f
++ aws_cmd ec2 delete-internet-gateway --internet-gateway-id igw-01a29a5e9a1280edc
+
+==> Deleting VPC
++ aws_cmd ec2 delete-vpc --vpc-id vpc-07b9cb03d49e1c02f
+
+==> Verification: resources still tagged Project=clh-cleanup-test (expect none, or only 'terminated')
+cleanup finished
+
+==> AFTER cleanup: independent verification (every line must say 0 / not found)
+VPCs tagged clh-cleanup-test: 0
+subnets in old VPC:          0
+route tables tagged:         0
+internet gateways tagged:    0
+security groups tagged:      0
+volumes tagged:              0
+snapshots tagged:            0
+key pairs named:             0
+bucket:                      not found
+CLEANUP TEST: PASS

@@ -9,3 +9,6 @@ __pycache__/
 !.env.example
 local.db
 *.db
+state-*.env
+state*.env.cleaned-*
+.cleanup-test-key.pem
