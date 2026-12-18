@@ -138,5 +138,4 @@ See [docs/cost-estimate.md](docs/cost-estimate.md) for the cleanup checklist and
 | Yassin Nader Ahmed | 23101504 | Testing & Documentation | Test cases T1–T8, README, report, contribution log, AI-assistance declaration |
 | Ziad Mohamed Farouk | 20200103 | Automation & Cost | AWS CLI scripts, operational checks, failure/recovery test, cost table, cleanup |
 
-Contribution log: [docs/contribution-log.md](docs/contribution-log.md). AI-assistance declaration:
-[docs/ai-declaration.md](docs/ai-declaration.md).
+Contribution log: [docs/contribution-log.md](docs/contribution-log.md).
