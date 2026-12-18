@@ -15,7 +15,7 @@
 
 | Member | Task | Evidence |
 |---|---|---|
-| Mohamed Islam Mohamed | Milestone A proposal: problem, users, workflows, initial diagram | _proposal file / commit_ |
+| Mohamed Islam Mohamed | Milestone A proposal: problem, users, workflows, initial diagram | _proposal file |
 | Mohamed Islam Mohamed | Architecture diagram; design decisions 1–3 and sources | `docs/architecture.svg`, `docs/design-decisions.md` |
 | Omar Tamer Abdullah | VPC, subnets, route tables, IGW, security group | `scripts/01-network.sh`, `evidence/01-network.log` |
 | Omar Tamer Abdullah | EC2 launch and bootstrap | `scripts/03-ec2.sh`, `scripts/bootstrap.sh`, `evidence/03-ec2.log` |
