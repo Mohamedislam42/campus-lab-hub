@@ -1,0 +1,15 @@
+before: equipment 2 has 3 log entries
+
+==> Stopping i-0ac217720099b1c7e
+
+==> Starting i-0ac217720099b1c7e
+public IP changed after stop/start (expected without an Elastic IP)
+app answered 24 s after start-instances (measured)
+Warning: Permanently added '34.204.7.53' (ED25519) to the list of known hosts.
+TARGET SOURCE       FSTYPE OPTIONS
+/data  /dev/nvme1n1 xfs    rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,sunit=8,swidth=8,noquota
+campus-lab-hub-app-1 Up 7 seconds (health: starting)
+campus-lab-hub-db-1 Up 7 seconds (health: starting)
+after: equipment 2 has 3 log entries
+PERSISTENCE AFTER STOP/START: PASS
+exit=0

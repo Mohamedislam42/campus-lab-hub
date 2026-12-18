@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ item.asset_code }}{% endblock %}
+{% block content %}
+<h1>{{ item.asset_code }}: {{ item.name }}</h1>
+<p>Room {{ item.lab_room }} <span class="badge {{ item.status.value }}">{{ item.status.value }}</span></p>
+<p class="muted">Created {{ item.created_at.strftime("%Y-%m-%d %H:%M") }}, updated {{ item.updated_at.strftime("%Y-%m-%d %H:%M") }} (UTC)</p>
+
+<h2>History</h2>
+<table>
+  <thead><tr><th>Date</th><th>Event</th><th>By</th><th>Notes</th><th>Certificate</th></tr></thead>
+  <tbody>
+  {% for l in item.logs %}
+    <tr>
+      <td>{{ l.event_date }}</td><td>{{ l.event_type.value }}</td><td>{{ l.performed_by }}</td><td>{{ l.notes }}</td>
+      <td>
+        {% if l.s3_key %}
+        <button type="button" data-cert="{{ l.id }}">Open</button>
+        <button type="button" data-versions="{{ l.id }}">Versions</button>
+        <ul id="versions-{{ l.id }}"></ul>
+        {% endif %}
+        {% if l.event_type.value != "STATUS_CHANGE" %}
+        <details>
+          <summary>Staff edit</summary>
+          <form class="api" data-method="PUT" data-url="/logs/{{ l.id }}/certificate" data-format="form">
+            <label>{{ "Replace file (new version)" if l.s3_key else "Attach file" }}
+              <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+            <button>Upload</button>
+          </form>
+          <form class="api" data-method="PATCH" data-url="/logs/{{ l.id }}" data-format="json">
+            <label>Date <input type="date" name="event_date" value="{{ l.event_date }}" required></label>
+            <label>Performed by <input name="performed_by" value="{{ l.performed_by }}" required maxlength="100"></label>
+            <label>Notes <input name="notes" value="{{ l.notes }}" maxlength="2000"></label>
+            <button>Save log</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">No history yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Staff actions</h2>
+{% include "token.html" %}
+<div class="cards">
+  <form class="api" data-method="POST" data-url="/equipment/{{ item.id }}/status" data-format="json">
+    <h3>Change status</h3>
+    <label>Status <select name="status">{% for s in statuses if s != item.status %}<option>{{ s.value }}</option>{% endfor %}</select></label>
+    <label>Performed by <input name="performed_by" required maxlength="100"></label>
+    <label>Notes <input name="notes" maxlength="2000"></label>
+    <button>Change status</button>
+  </form>
+  <form class="api" data-method="POST" data-url="/equipment/{{ item.id }}/logs" data-format="form">
+    <h3>Add log</h3>
+    <label>Event <select name="event_type"><option>CALIBRATION</option><option>REPAIR</option></select></label>
+    <label>Date <input type="date" name="event_date" required></label>
+    <label>Performed by <input name="performed_by" required maxlength="100"></label>
+    <label>Notes <input name="notes" maxlength="2000"></label>
+    <label>Certificate (PDF/JPG/PNG, max 10 MB) <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+    <button>Add log</button>
+  </form>
+  <form class="api" data-method="PATCH" data-url="/equipment/{{ item.id }}" data-format="json">
+    <h3>Edit equipment</h3>
+    <label>Name <input name="name" value="{{ item.name }}" required maxlength="200"></label>
+    <label>Lab room <input name="lab_room" value="{{ item.lab_room }}" required maxlength="50"></label>
+    <button>Save</button>
+  </form>
+</div>
+{% endblock %}

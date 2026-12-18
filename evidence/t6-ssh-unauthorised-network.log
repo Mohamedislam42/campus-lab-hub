@@ -1,0 +1,7 @@
+# T6 manual part - SSH from an unauthorised network (2026-12-18 12:17:43 UTC)
+source network: mobile hotspot (public IP differs from the admin /32 in the security group)
+allowed check from same network: HTTP 80 -> 200
+$ ssh -i ~/.ssh/campus-lab-hub-key.pem -o ConnectTimeout=10 ec2-user@13.222.228.196 true
+ssh: connect to host 13.222.228.196 port 22: Connection timed out
+(connection attempt gave up after 10 s - ConnectTimeout reached)
+result: SSH blocked (connection timed out; the security group drops port 22 from this source)

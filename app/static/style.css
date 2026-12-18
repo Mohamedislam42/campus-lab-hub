@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2733; background: #f6f7f9; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding: .8rem 1.5rem; background: #17324d; color: #fff; }
+header a { color: #fff; margin-left: 1rem; }
+main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: .5rem .7rem; border: 1px solid #d9dee4; text-align: left; vertical-align: top; }
+label { display: block; margin: .4rem 0; }
+input, select { display: block; width: 100%; max-width: 22rem; padding: .35rem; font: inherit; }
+button { padding: .35rem .8rem; font: inherit; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.cards form { background: #fff; border: 1px solid #d9dee4; padding: 0 1rem 1rem; }
+.muted { color: #5a6672; }
+.badge { padding: .1rem .5rem; border-radius: .3rem; font-size: .85rem; background: #ddd; }
+.CALIBRATED { background: #cdeed6; }
+.DUE { background: #fdeab5; }
+.MAINTENANCE { background: #cfe2fb; }
+.OUT_OF_SERVICE { background: #f8cfcf; }
+#message { padding: .6rem 1rem; background: #fdeab5; border: 1px solid #d9b84a; }

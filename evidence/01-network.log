@@ -1,0 +1,49 @@
+
+==> Creating VPC 10.0.0.0/16
+
+==> Creating and attaching Internet Gateway
+
+==> Creating public subnet 10.0.1.0/24 in us-east-1a
+
+==> Creating private subnet 10.0.2.0/24 in us-east-1a
+
+==> Public route table: 0.0.0.0/0 -> IGW
+
+==> Private route table: local route only (no Internet Gateway, no NAT)
+
+==> Security group: HTTP 80 from anywhere, SSH 22 only from <admin-ip>/32
+
+==> Network ready
+[
+    {
+        "Table": "campus-lab-hub-private-rt",
+        "Routes": [
+            [
+                "10.0.0.0/16",
+                "local"
+            ]
+        ]
+    },
+    {
+        "Table": "campus-lab-hub-public-rt",
+        "Routes": [
+            [
+                "10.0.0.0/16",
+                "local"
+            ],
+            [
+                "0.0.0.0/0",
+                "igw-01d07fe077c02e63e"
+            ]
+        ]
+    },
+    {
+        "Table": null,
+        "Routes": [
+            [
+                "10.0.0.0/16",
+                "local"
+            ]
+        ]
+    }
+]

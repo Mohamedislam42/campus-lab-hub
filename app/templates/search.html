@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Search equipment</h1>
+<form method="get" action="/" class="row">
+  <label>Asset code <input name="asset_code" value="{{ asset_code }}"></label>
+  <label>Lab room <input name="lab_room" value="{{ lab_room }}"></label>
+  <label>Status
+    <select name="status">
+      <option value="">Any</option>
+      {% for s in statuses %}<option {{ "selected" if s.value == status }}>{{ s.value }}</option>{% endfor %}
+    </select>
+  </label>
+  <button>Search</button>
+</form>
+<table>
+  <thead><tr><th>Asset code</th><th>Name</th><th>Lab room</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for e in items %}
+    <tr>
+      <td><a href="/ui/equipment/{{ e.id }}">{{ e.asset_code }}</a></td>
+      <td>{{ e.name }}</td><td>{{ e.lab_room }}</td>
+      <td><span class="badge {{ e.status.value }}">{{ e.status.value }}</span></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4">No equipment found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

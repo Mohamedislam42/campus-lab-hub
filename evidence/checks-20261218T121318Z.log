@@ -1,0 +1,82 @@
+# Status report 2026-12-18 12:13:18 UTC
+
+==> [EC2] instance and status checks
+--------------------------------------------------------------------------------
+|                               DescribeInstances                              |
++------------+-----------------------+-----------------+----------+------------+
+|     AZ     |          Id           |    PublicIp     |  State   |   Type     |
++------------+-----------------------+-----------------+----------+------------+
+|  us-east-1a|  i-0ac217720099b1c7e  |  13.222.228.196 |  running |  t3.small  |
++------------+-----------------------+-----------------+----------+------------+
+------------------------
+|DescribeInstanceStatus|
++-----------+----------+
+| Instance  | System   |
++-----------+----------+
+|  ok       |  ok      |
++-----------+----------+
+
+==> [EBS] volumes attached to the instance, and project snapshots
+--------------------------------------------------------------------------------
+|                                DescribeVolumes                               |
++------------+------------+-------------------------+-------+---------+--------+
+|     AZ     |  Device    |           Id            | Size  |  State  | Type   |
++------------+------------+-------------------------+-------+---------+--------+
+|  us-east-1a|  /dev/xvda |  vol-0836eafba10f085dd  |  20   |  in-use |  gp3   |
+|  us-east-1a|  /dev/sdf  |  vol-0684078e737140055  |  10   |  in-use |  gp3   |
++------------+------------+-------------------------+-------+---------+--------+
+-----------------------------------------
+|           DescribeSnapshots           |
++----------+----------------------------+
+|  Id      |  snap-0a5557929d6819e78    |
+|  Started |  2026-12-18T12:11:04.544Z  |
+|  State   |  completed                 |
+|  Volume  |  vol-0684078e737140055     |
++----------+----------------------------+
+
+==> [S3] bucket protection and object versions
+Enabled
+PUBLICACCESSBLOCKCONFIGURATION	True	True	True	True
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                    ListObjectVersions                                                                     |
++------------------------------------------------------------------------+---------+---------------------------+-------+------------------------------------+
+|                                   Key                                  | Latest  |         Modified          | Size  |              Version               |
++------------------------------------------------------------------------+---------+---------------------------+-------+------------------------------------+
+|  certificates/OSC-002/60fad1cd-a09b-4960-8bbd-5e229dadee74_cert-v1.pdf |  True   |  2026-12-18T12:06:43.000Z |  64   |  47kCb4uBPI9epK9xZGd_2SLieqpumPYP  |
+|  certificates/OSC-002/60fad1cd-a09b-4960-8bbd-5e229dadee74_cert-v1.pdf |  False  |  2026-12-18T12:06:28.000Z |  52   |  VU2VAQBdMgASn4AR_yUB7YdLr83pVV2T  |
++------------------------------------------------------------------------+---------+---------------------------+-------+------------------------------------+
+
+==> [CloudWatch] average CPU, last hour (may be denied in Learner Lab)
+1797594480.0	8.25274727229542
+1797594780.0	0.5013660916744789
+1797595080.0	9.320209909423898
+1797595380.0	3.7807059512015018
+1797595680.0	3.710191135122012
+
+==> [Docker] containers, health, resource use, recent logs
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+NAME                   IMAGE                       COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+campus-lab-hub-app-1   campus-lab-hub-app:latest   "uvicorn app.main:ap…"   app       6 minutes ago   Up 3 minutes (healthy)   0.0.0.0:80->8000/tcp, [::]:80->8000/tcp
+campus-lab-hub-db-1    postgres:16                 "docker-entrypoint.s…"   db        6 minutes ago   Up 6 minutes (healthy)   5432/tcp
+NAME                   CPU %     MEM USAGE / LIMIT
+campus-lab-hub-app-1   0.15%     80.86MiB / 1.864GiB
+campus-lab-hub-db-1    0.00%     23.45MiB / 1.864GiB
+
+app-1  | INFO:     Started server process [1]
+app-1  | INFO:     Waiting for application startup.
+app-1  | INFO:     Application startup complete.
+app-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+app-1  | INFO:     127.0.0.1:51982 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:60670 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:57594 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:51568 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:57756 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:53732 - "GET /health HTTP/1.1" 200 OK
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/nvme1n1   xfs    10G  152M  9.8G   2% /data
+{"status":"ok","db":"ok","s3":"ok"}
+
+==> [Public] health endpoint from outside
+{"status":"ok","db":"ok","s3":"ok"}  [HTTP 200]

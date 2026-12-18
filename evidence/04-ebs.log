@@ -1,0 +1,17 @@
+
+==> Creating 10 GiB gp3 volume in us-east-1a
+
+==> Attaching vol-0684078e737140055 to i-0ac217720099b1c7e as /dev/sdf
+
+==> Formatting (only if empty) and mounting at /data
+data volume device: /dev/nvme1n1
+no file system found -> mkfs.xfs
+UUID=47f24333-b830-47be-bc91-82958c4154f1 /data xfs defaults,nofail 0 2
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/nvme1n1   xfs    10G  104M  9.9G   2% /data
+NAME          SIZE FSTYPE MOUNTPOINT SERIAL
+nvme0n1        20G                   vol0836eafba10f085dd
+├─nvme0n1p1    20G xfs    /          
+├─nvme0n1p127   1M                   
+└─nvme0n1p128  10M vfat   /boot/efi  
+nvme1n1        10G xfs    /data      vol0684078e737140055

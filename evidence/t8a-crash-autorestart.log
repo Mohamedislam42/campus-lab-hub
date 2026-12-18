@@ -1,0 +1,9 @@
+app PID on host: 33210, restarts before: 0
+after crash: status=running restarts=1
+auto-recovered: status=running health=healthy restarts=1 after 32s (measured)
+1797595821 die
+1797595821 start
+1797595851 exec_create: curl -fsS http://localhost:8000/health
+1797595851 exec_start: curl -fsS http://localhost:8000/health
+1797595851 exec_die
+1797595851 health_status: healthy

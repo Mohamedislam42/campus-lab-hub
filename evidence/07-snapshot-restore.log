@@ -1,0 +1,22 @@
+
+==> 1. Writing marker to /data/restore-test.txt
+restore-test 2026-12-18T12:11:00Z 16790
+
+==> 2. Creating snapshot of vol-0684078e737140055
+snapshot snap-0a5557929d6819e78 completed in 62 s (measured)
+
+==> 3. Restoring snapshot to a new volume
+
+==> 4. Mounting restored volume read-only and comparing
+original : restore-test 2026-12-18T12:11:00Z 16790
+restored : restore-test 2026-12-18T12:11:00Z 16790
+PG_VERSION
+base
+global
+pg_commit_ts
+pg_dynshmem
+RESTORE VERIFIED
+
+==> 5. Removing the temporary restored volume (snapshot snap-0a5557929d6819e78 is kept)
+done
+exit=0

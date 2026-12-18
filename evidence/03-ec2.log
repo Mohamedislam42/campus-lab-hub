@@ -1,0 +1,24 @@
+
+==> Launching t3.small from ami-0fa88d83e006b22c6
+
+==> Waiting for i-0ac217720099b1c7e to pass status checks (2-4 min)
+
+==> Waiting for bootstrap (Docker install) to finish
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+Docker version 25.0.14, build 0bab007
+Docker Compose version v2.32.4
+--------------------------------------------------------------------------------
+|                               DescribeInstances                              |
++-----------+------------------------------------------------------------------+
+|  AMI      |  ami-0fa88d83e006b22c6                                           |
+|  AZ       |  us-east-1a                                                      |
+|  Id       |  i-0ac217720099b1c7e                                             |
+|  PrivateIp|  10.0.1.171                                                      |
+|  Profile  |  arn:aws:iam::412009642214:instance-profile/LabInstanceProfile   |
+|  PublicIp |  13.222.228.196                                                  |
+|  State    |  running                                                         |
+|  Type     |  t3.small                                                        |
++-----------+------------------------------------------------------------------+
+exit=0

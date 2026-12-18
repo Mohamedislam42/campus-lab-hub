@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<h1>Staff</h1>
+{% include "token.html" %}
+<h2>Add equipment</h2>
+<form class="api" data-method="POST" data-url="/equipment" data-format="json" data-goto="/ui/equipment/">
+  <label>Asset code <input name="asset_code" required pattern="[A-Z0-9][A-Z0-9\-]{1,31}" placeholder="OSC-003"></label>
+  <label>Name <input name="name" required maxlength="200"></label>
+  <label>Lab room <input name="lab_room" required maxlength="50"></label>
+  <label>Status <select name="status">{% for s in statuses %}<option>{{ s.value }}</option>{% endfor %}</select></label>
+  <button>Add</button>
+</form>
+<p>To update an item, add a log or upload a certificate, open it from <a href="/">Search</a>.</p>
+{% endblock %}
