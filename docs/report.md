@@ -156,7 +156,6 @@ a second instance in the private subnet or RDS; CloudWatch alarms.
 - **A. Contribution log** — `docs/contribution-log.md`
 - **B. Commands and scripts** — `scripts/`, `README.md`
 - **C. Evidence** — `evidence/`
-- **D. AI-assistance declaration** — `docs/ai-declaration.md`
-- **E. References** — AWS EC2 IAM roles; EBS volumes and snapshot restore; S3 presigned URLs, versioning
+- **D. References** — AWS EC2 IAM roles; EBS volumes and snapshot restore; S3 presigned URLs, versioning
   and Block Public Access; VPC subnets and NAT gateways; Docker build best practices, multi-stage builds,
   Compose networking (URLs in `docs/design-decisions.md` and the project brief).
