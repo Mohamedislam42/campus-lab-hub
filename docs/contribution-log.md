@@ -1,8 +1,5 @@
 # Individual contribution log
 
-Required by Section 3 of the brief: member, task, date, commit/evidence. **Each member must fill in their
-own rows** with what they actually did (and link the commit or evidence file). The "Lead area" rows are the
-agreed responsibilities; the task rows below them are a starting template from the work in this repository.
 
 | Member | ID | Lead area |
 |---|---|---|
