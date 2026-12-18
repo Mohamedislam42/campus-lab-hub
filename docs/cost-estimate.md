@@ -2,8 +2,7 @@
 
 **Region:** us-east-1 (N. Virginia), Linux on-demand.
 **Status of figures:** all unit prices are **estimates** from the public AWS price list as we understood it
-in December 2026. **Re-check every line in the AWS Pricing Calculator** (https://calculator.aws) before
-submitting, and record the date you checked. Learner Lab charges are taken from the lab credit, not a card.
+in December 2026.
 
 ## Assumptions
 
