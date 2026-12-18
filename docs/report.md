@@ -2,8 +2,7 @@
 
 CSE363 Cloud Computing · Alamein International University · Team of 7 (see Appendix A)
 
-> **DRAFT prepared with AI assistance (see `docs/ai-declaration.md`). The team must read, correct and
-> rewrite this in its own words before submission, and be able to defend every statement.**
+
 
 ---
 
