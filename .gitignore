@@ -12,3 +12,4 @@ local.db
 state-*.env
 state*.env.cleaned-*
 .cleanup-test-key.pem
+submissions/

@@ -28,4 +28,7 @@
 | Ziad Mohamed Farouk | Failure/recovery test (T8), cost table, cleanup | `evidence/t8a-crash-autorestart.log`, `docs/cost-estimate.md`, `scripts/99-cleanup.sh` |
 | Yassin Nader Ahmed | Test cases T1–T8, README, report, this log, AI declaration | `docs/test-results.md`, `README.md`, `docs/report.md` |
 | Ahmed Ibrahim Mohamed | Network boundary tests incl. SSH from unauthorised network | T6 in `docs/test-results.md` |
-| Ahmed Ibrahim Mohamed | Backup validation, demo runbook, release checklist | `docs/demo-runbook.md` |
+| Ahmed Ibrahim Mohamed | Backup validation and demo operations | `evidence/07-snapshot-restore.log`, `docs/test-results.md` (T5) |
+| _(assign)_ | Bonus: HTTPS reverse proxy, Elastic IP, security group 443 | `Caddyfile`, `scripts/10-https.sh`, `evidence/10-https.log` |
+| _(assign)_ | Bonus: MCP server, per-user tokens, bonus tests | `mcpserver/server.py`, `app/auth.py`, `scripts/11-tokens.sh`, `scripts/12-bonus-tests.sh` |
+| _(assign)_ | Bonus: in-app AI agent (Gemini), architecture diagram, demo video | `app/agent.py`, `docs/bonus-architecture.svg`, `evidence/agent-run-readonly.log` |

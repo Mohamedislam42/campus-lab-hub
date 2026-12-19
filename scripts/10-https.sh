@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 10-https.sh - bonus networking: stable address + HTTPS-only exposure.
 #
-#   1. Elastic IP for the instance, so the HTTPS hostname (and the MCP URL given to Claude/Codex)
+#   1. Elastic IP for the instance, so the HTTPS hostname (and the MCP URL given to Claude/Gemini CLI)
 #      survives lab restarts. Hostname = <ip-with-dashes>.sslip.io (free wildcard DNS, no signup).
 #   2. Security group: 443 from anywhere; 80 closed (Caddy gets its certificate over 443 with the
 #      TLS-ALPN challenge); 22 stays limited to ADMIN_CIDR. App (8000), MCP (8001) and DB (5432)

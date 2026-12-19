@@ -39,7 +39,7 @@ custom VPC, with Postgres data on a separate EBS volume and certificates in a pr
 | `Caddyfile` | Reverse proxy and automatic HTTPS (bonus) |
 | `Dockerfile`, `.dockerignore`, `compose.yaml`, `.env.example` | Container build and stack |
 | `scripts/` | AWS CLI automation, numbered in run order (see below) |
-| `docs/` | Architecture diagram, IAM matrix, cost estimate, design decisions, test plan, report draft |
+| `docs/` | Architecture diagrams, IAM matrix, cost estimate, design decisions, test results, report, submission checklist |
 | `evidence/` | Command outputs captured during deployment and testing (no secrets) |
 
 ## Prerequisites
@@ -63,7 +63,8 @@ chat or screenshots. On EC2 nothing is needed: the instance profile supplies cre
 cp .env.example .env            # then replace every change-me value
 docker compose up -d --build
 docker compose exec app python -m app.seed
-# open https://localhost/  (Caddy uses a self-signed local certificate; API docs at /docs)
+# open https://localhost/  (set TLS_ISSUER=internal in .env: Caddy then uses its own local certificate,
+#   so the browser shows a warning once; API docs at /docs). S3 shows "degraded" locally (no instance role).
 ```
 
 Without Docker (development only, SQLite, no S3):
@@ -139,10 +140,12 @@ at a single HTTPS endpoint. The same server is used by three clients:
 
 1. the **in-app AI agent** (`/ui/agent`): a Gemini tool-calling loop that finds its tools at runtime,
 2. **Claude** as a custom connector,
-3. **Codex** through `~/.codex/config.toml`.
+3. **Gemini CLI** through `~/.gemini/settings.json` (used instead of Codex, which needs a paid ChatGPT plan).
 
 **MCP URL:** `https://<PUBLIC_HOST>/mcp`. The live deployment is `https://35-153-86-60.sslip.io/mcp`
 (Elastic IP `35.153.86.60`, free hostname from sslip.io).
+The bonus guide allows an Elastic IP only with teaching-team approval. Without approval, release it
+(`99-cleanup.sh` does this) and re-run `05-deploy.sh` after each lab restart: the hostname then follows the new IP.
 
 ### How it is secured
 
@@ -221,28 +224,39 @@ the final answer. A good multi-step demo, with **Allow changes** ticked and a te
 
 The agent chains `search_equipment` → `get_equipment_history` → `record_calibration` → `update_equipment_status`.
 
-**2. Claude (custom connector).** In Claude go to *Settings → Connectors → Add custom connector*. Use
-the name `campus-lab-hub` and the URL `https://<PUBLIC_HOST>/mcp`. In the connector's advanced settings,
-add the request header `Authorization` with the value `Bearer <your token>`. Menu names may differ slightly
-between Claude versions. Enable the connector in a chat and ask, for example, "Which lab equipment is DUE
-for calibration?" Claude asks before it runs a write tool.
+**2. Claude (custom connector).** In Claude open *Settings → Connectors → Add custom connector*. Enter the
+URL `https://<PUBLIC_HOST>/mcp` and the name `campus-lab-hub`. Claude detects the sign-in method **API key**:
+paste only the token (without `Bearer `) and keep *Send as* on **Authorization: Bearer**. Then click *Add* and
+*Connect*. To change the token, remove the connector and add it again. Enable the connector in a chat and ask,
+for example, "Which lab equipment is DUE for calibration?" Claude asks before it runs a write tool.
 
-**3. Codex.** Add this to `~/.codex/config.toml`:
+**3. Gemini CLI (used instead of Codex).** The bonus guide names Codex as the third client, but Codex needs a
+paid ChatGPT plan, which the team does not have. We used Google's free Gemini CLI instead: it is also a
+command-line AI agent that connects to a remote MCP server over Streamable HTTP with a Bearer header. Add this
+to `~/.gemini/settings.json`. The token is read from an environment variable, never stored in the file:
 
-```toml
-[mcp_servers.campus_lab_hub]
-url = "https://<PUBLIC_HOST>/mcp"
-bearer_token_env_var = "CAMPUS_LAB_HUB_MCP_TOKEN"
+```json
+{
+  "mcpServers": {
+    "campus_lab_hub": {
+      "httpUrl": "https://<PUBLIC_HOST>/mcp",
+      "headers": { "Authorization": "Bearer $CAMPUS_LAB_HUB_MCP_TOKEN" }
+    }
+  }
+}
 ```
-
-Set the variable in the shell that starts Codex. Don't put the token itself in the file:
 
 ```powershell
-$env:CAMPUS_LAB_HUB_MCP_TOKEN = Read-Host "MCP token"   # PowerShell; bash: read -rs CAMPUS_LAB_HUB_MCP_TOKEN; export CAMPUS_LAB_HUB_MCP_TOKEN
-codex
+npm.cmd install -g @google/gemini-cli     # npm.cmd avoids PowerShell's script-execution block
+# Run this first, then click Copy on the key in AI Studio (the key is never pasted or shown):
+do { Start-Sleep 1; $k = "$(Get-Clipboard)".Trim() } until ($k -like 'AQ.*'); $env:GEMINI_API_KEY = $k; $k = $null; Set-Clipboard -Value " "
+$env:CAMPUS_LAB_HUB_MCP_TOKEN = (ssh -i ~/.ssh/campus-lab-hub-key.pem ec2-user@<PUBLIC_IP> cat /opt/campus-lab-hub/tokens/technician-demo.token)
+cd campus-lab-hub; gemini.cmd             # choose "Use Gemini API Key"
 ```
 
-In Codex, `/mcp` lists the server and its tools. Then ask, for example, "Using campus_lab_hub, show my recent activity."
+Gemini CLI turns MCP servers off in untrusted folders: trust the project folder when asked, or run
+`/permissions trust <folder>`. Then `/mcp` lists `campus_lab_hub` and its 5 tools. Ask, for example, "Using
+campus_lab_hub, which lab equipment is DUE for calibration?" Gemini asks before each tool call (Allow once).
 
 **Rejected request (for the demo):**
 
@@ -289,7 +303,8 @@ tools at runtime, chained `search_equipment` → `get_equipment_history` (×2) a
 | Agent page: `GEMINI_API_KEY is not configured` | Run `set-gemini-key.sh` on the server. |
 | Agent page: `Gemini API error 429/404` | Free-tier rate limit (wait a minute), or the model name was retired: set `GEMINI_MODEL` in `.env` and run `docker compose up -d app`. |
 | `421 Misdirected` / `Invalid Host header` from MCP | `PUBLIC_HOST` in `.env` does not match the hostname used. Re-run `05-deploy.sh`. |
-| Claude connector cannot connect | The URL must be the `https://…/mcp` hostname, not the IP. Check the `Authorization` header value starts with `Bearer `. |
+| Claude connector cannot connect | The URL must be the `https://…/mcp` hostname, not the IP. Paste only the token (not `Bearer `). The MCP log line `auth=denied reason=invalid_token … shape=len…` shows the length and first 4 characters of what arrived: a real token is 52 characters and starts with `clh_`. |
+| Gemini CLI: "OAuth not authenticated" or "fetch failed" | The token variable is empty in that window (`missing_token` in the MCP log), or the lab is stopped. Reload the variable, then `/mcp refresh`. |
 
 ## Teardown
 

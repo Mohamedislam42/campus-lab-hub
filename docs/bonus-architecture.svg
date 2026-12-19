@@ -27,9 +27,9 @@
   <text x="125" y="329" text-anchor="middle" fill="#475569">header Authorization: Bearer</text>
 
   <rect x="20" y="390" width="210" height="96" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
-  <text x="125" y="414" text-anchor="middle" font-weight="600">3. Codex CLI</text>
-  <text x="125" y="433" text-anchor="middle" fill="#475569">~/.codex/config.toml</text>
-  <text x="125" y="451" text-anchor="middle" fill="#475569">url + bearer_token_env_var</text>
+  <text x="125" y="414" text-anchor="middle" font-weight="600">3. Gemini CLI</text>
+  <text x="125" y="433" text-anchor="middle" fill="#475569">~/.gemini/settings.json</text>
+  <text x="125" y="451" text-anchor="middle" fill="#475569">httpUrl + Authorization header</text>
   <text x="125" y="469" text-anchor="middle" fill="#475569">(token in an env variable)</text>
 
   <rect x="20" y="560" width="210" height="70" rx="8" fill="#f8fafc" stroke="#64748b"/>

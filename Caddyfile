@@ -1,11 +1,20 @@
 # Reverse proxy + automatic HTTPS. PUBLIC_HOST comes from .env (e.g. 3-90-1-2.sslip.io).
-{$PUBLIC_HOST} {
-	# Port 80 is closed in the security group: prove domain control over 443 (TLS-ALPN-01) only.
+# TLS_ISSUER=acme (default, EC2): Let's Encrypt over 443 only (TLS-ALPN-01), because port 80 is closed.
+# TLS_ISSUER=internal (local run on https://localhost): Caddy's own local CA.
+(tls-acme) {
 	tls {
 		issuer acme {
 			disable_http_challenge
 		}
 	}
+}
+
+(tls-internal) {
+	tls internal
+}
+
+{$PUBLIC_HOST} {
+	import tls-{$TLS_ISSUER:acme}
 
 	encode gzip
 

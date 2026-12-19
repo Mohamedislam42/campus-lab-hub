@@ -30,8 +30,11 @@ endpoint that distinguishes a database failure (503) from an S3 problem (degrade
 
 ![Architecture](architecture.svg)
 
-**Data flow.** The browser reaches the EC2 instance's public IP on port 80 through the Internet Gateway.
-Docker publishes host port 80 to the `app` container (port 8000). The app queries Postgres in the `db`
+**Data flow.** The browser reaches the instance over HTTPS on port 443 (`https://35-153-86-60.sslip.io`, an
+Elastic IP with a free sslip.io hostname) through the Internet Gateway. A Caddy reverse proxy container is
+the only published port. It terminates TLS with a Let's Encrypt certificate and forwards requests to the `app`
+container (port 8000) over `labnet`. (Until the bonus work the app was published directly on port 80; the
+first test runs in §5 used that setup.) The app queries Postgres in the `db`
 container by service name over the private Compose network `labnet`; Postgres stores its files on the EBS
 volume mounted at `/data`. When staff upload a certificate, the app writes it to S3 using temporary
 credentials of `LabRole` obtained from the instance metadata service; when a user downloads, the app returns
@@ -48,7 +51,8 @@ storage for the database), S3 (object storage for certificates), CloudWatch (bas
 | VPC | 10.0.0.0/16 | Room for many /24 subnets; no overlap with Docker's 172.17–172.18 ranges |
 | Public subnet | 10.0.1.0/24, route 0.0.0.0/0 → IGW | Hosts the only instance that must be reachable |
 | Private subnet | 10.0.2.0/24, local route only | Placement for an internal tier; provably has no internet path |
-| Security group | 80 from 0.0.0.0/0; 22 from admin /32 | Users need HTTP; only the operator needs SSH |
+| Security group | 443 from 0.0.0.0/0; 22 from admin /32; 80 closed | Users need HTTPS only; only the operator needs SSH |
+| Reverse proxy | Caddy, only container with a published port (443) | One TLS entry point; app, MCP and DB ports stay internal |
 | Database | port not published, no SG rule | Two independent layers keep it off the internet |
 | IMDSv2 | required, hop limit 2 | Token-based metadata; container can reach role credentials |
 | S3 | Block Public Access ×4, SSE-S3, presigned 300 s | Objects never public; time-limited sharing |
@@ -115,7 +119,8 @@ Three decisions, each with alternatives, criteria, sources, labelled evidence an
 
 ## 5. Verification and recovery
 
-Full table: `docs/test-results.md`. Summary (all run on 2026-12-18):
+Full table: `docs/test-results.md`. Summary (all run on 2026-12-18; the whole suite was re-run with 0 failures
+after the move to HTTPS):
 
 | Test | Result | Key measurement |
 |---|---|---|
@@ -124,7 +129,7 @@ Full table: `docs/test-results.md`. Summary (all run on 2026-12-18):
 | T3 Persistence | PASS | data present after `--force-recreate`; also after EC2 stop/start |
 | T4 Storage protection | PASS | 2 versions; presigned 200/200; unsigned URL 403 |
 | T5 Recovery | PASS | snapshot in 62 s; restored marker identical |
-| T6 Security | PASS | 80 allowed; 5432, 8000 and SSH from a hotspot blocked; `iam:CreateUser` denied |
+| T6 Security | PASS | 443 allowed (80 in the first run); 80, 5432, 8000 and SSH from a hotspot blocked; `iam:CreateUser` denied |
 | T7 Automation | PASS | `06-checks.sh` covers EC2, EBS, S3, CloudWatch, Docker |
 | T8 Operational failure | PASS | crash auto-restarted (32 s); stopped container diagnosed and restored (34 s) |
 
@@ -132,23 +137,46 @@ Full table: `docs/test-results.md`. Summary (all run on 2026-12-18):
 manual stop. Killing the process itself (a real crash) did. This changed how we describe our resilience:
 the restart policy covers crashes, not operator mistakes.
 
-**Limitations.** Single instance and single AZ (no high availability); HTTP only (no TLS); one shared staff
-token instead of per-user accounts; the public IP changes after each lab session; `LabRole` is broader than
-least privilege.
+**Limitations.** Single instance and single AZ (no high availability). The web UI still uses one shared staff
+token: per-user bearer tokens exist for the API, MCP and agent, but there are no user accounts or login
+pages. The sslip.io hostname depends on the Elastic IP, which needs teaching-team approval. `LabRole` is
+broader than least privilege.
 
 ## 6. Cost, reflection and conclusion
 
 **Cost.** ≈ $4.56/month for lab-style use (80 h) and ≈ $21.33/month always-on, in us-east-1 (estimates;
 details, hidden charges and the tested cleanup checklist in `docs/cost-estimate.md`). EBS and snapshots are
-billed even when the instance is stopped; idle Elastic IPs and NAT Gateways were deliberately avoided.
+billed even when the instance is stopped. NAT Gateways were deliberately avoided. The bonus Elastic IP is
+also billed while the instance is stopped, raising lab-style use to ≈ $7.81/month. The Gemini API free tier
+costs nothing.
 
 **Lessons learned.** why the hop limit matters for containers using
 instance roles; that a health check interval dominates recovery time; scripting made rebuilding the lab
 after each 4-hour session fast.
 
-**Future improvements.** HTTPS with a reverse proxy (Caddy) and a domain; per-user staff accounts; an S3
+**Future improvements.** A proper domain instead of sslip.io; per-user accounts and login for the web UI; an S3
 lifecycle rule to expire old non-current versions; scheduled snapshots (Data Lifecycle Manager); database on
 a second instance in the private subnet or RDS; CloudWatch alarms.
+
+## 7. Bonus: AI agent and MCP server
+
+Full instructions, the tool list and the security table are in the README ("Bonus: AI agent and MCP
+server"). The diagram is `docs/bonus-architecture.svg`, and the test results are B1–B9 in `docs/test-results.md`.
+
+- **MCP server** (`mcpserver/server.py`, Python MCP SDK, Streamable HTTP at `https://<host>/mcp`). It has 5 tools
+  with typed schemas: 3 read (`search_equipment`, `get_equipment_history`, `my_recent_activity`) and 2 write
+  (`record_calibration`, `update_equipment_status`). It calls the app's REST API with the caller's token and
+  has no database access.
+- **Authentication and scoping.** Every request needs `Authorization: Bearer <token>`; otherwise it gets 401.
+  Tokens are per person and stored as SHA-256 hashes. A `viewer` sees only read tools; a `technician` can also
+  write. Writes are recorded under the token's owner, and the app re-checks every rule (403).
+- **Agent** (`app/agent.py`). A Gemini (`gemini-3.5-flash-lite`, free tier) tool-calling loop. It lists the tools
+  from the MCP server at runtime, with the user's own token, and runs up to 8 steps. Tool results are passed
+  back as untrusted data, and write tools are offered only when the user allows changes. Measured: a
+  3-call read task completed in 2.3 s.
+- **Portability.** The same URL and tokens are used by the Claude custom connector and by Gemini CLI
+  (`~/.gemini/settings.json`), as shown in the demo video. Gemini CLI replaced Codex, which needs a paid
+  ChatGPT plan that the team does not have.
 
 ## Appendices
 

@@ -135,7 +135,9 @@ class BearerAuth:
             log.error("auth=error reason=app_unreachable client=%s", client)
             return await JSONResponse({"error": "auth backend unavailable"}, 503)(scope, receive, send)
         if user is None:
-            log.warning("auth=denied reason=invalid_token client=%s", client)
+            # Shape only (length, 4-char prefix, inner spaces): enough to debug a client, never the token.
+            log.warning("auth=denied reason=invalid_token client=%s shape=len%d,%s...,spaces=%d",
+                        client, len(token), token[:4], token.count(" "))
             return await unauthorized("invalid token")(scope, receive, send)
         scope.setdefault("state", {})
         scope["state"]["user"] = user

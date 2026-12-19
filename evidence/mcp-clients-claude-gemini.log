@@ -1,0 +1,65 @@
+# MCP server audit log: Claude custom connector and Gemini CLI sessions (collected 2026-12-19T22:57Z)
+# 160.79.106.x = Anthropic's cloud (Claude connector). <admin-ip> = team laptop (Gemini CLI, curl tests).
+# 401 lines: Claude's probe without a token, then wrong pasted values (shape=… shows length/prefix only), then
+# the empty token variable in Gemini CLI. Token values never appear in this log.
+
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+2026-12-19 18:57:24,327 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.99
+INFO:     160.79.106.99:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 18:58:32,678 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.120
+INFO:     160.79.106.120:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 18:58:43,767 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.121
+INFO:     160.79.106.121:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 18:58:48,435 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.72
+INFO:     160.79.106.72:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 18:59:41,181 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.80
+INFO:     160.79.106.80:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:00:40,561 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.72
+INFO:     160.79.106.72:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:00:54,744 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.95
+INFO:     160.79.106.95:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:01:21,475 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.117
+INFO:     160.79.106.117:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:01:35,650 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.164
+INFO:     160.79.106.164:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:02:04,518 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.88
+INFO:     160.79.106.88:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:02:45,678 WARNING mcp.audit auth=denied reason=invalid_token client=<admin-ip>
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:03:04,375 WARNING mcp.audit auth=denied reason=invalid_token client=<admin-ip> shape=len9,abcd...,spaces=1
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:03:43,527 WARNING mcp.audit auth=denied reason=invalid_token client=160.79.106.104 shape=len127,ssh ...,spaces=7
+INFO:     160.79.106.104:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 19:05:14,655 WARNING mcp.audit auth=denied reason=missing_token client=160.79.106.71
+INFO:     160.79.106.71:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+INFO:     160.79.106.160:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.122:0 - "POST /mcp HTTP/1.1" 400 Bad Request
+INFO:     160.79.106.103:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.98:0 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     160.79.106.123:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.66:0 - "POST /mcp HTTP/1.1" 400 Bad Request
+INFO:     160.79.106.66:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.176:0 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     160.79.106.66:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.176:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.176:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.121:0 - "POST /mcp HTTP/1.1" 400 Bad Request
+INFO:     160.79.106.115:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     160.79.106.214:0 - "POST /mcp HTTP/1.1" 202 Accepted
+2026-12-19 19:06:42,551 INFO mcp.audit tool=search_equipment caller=technician-demo role=technician status=ok ms=21
+INFO:     160.79.106.185:0 - "POST /mcp HTTP/1.1" 200 OK
+2026-12-19 19:06:44,363 INFO mcp.audit tool=get_equipment_history caller=technician-demo role=technician status=ok ms=26
+INFO:     160.79.106.94:0 - "POST /mcp HTTP/1.1" 200 OK
+2026-12-19 22:49:58,842 WARNING mcp.audit auth=denied reason=missing_token client=<admin-ip>
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 22:49:59,771 WARNING mcp.audit auth=denied reason=missing_token client=<admin-ip>
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+2026-12-19 22:51:43,926 WARNING mcp.audit auth=denied reason=missing_token client=<admin-ip>
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 401 Unauthorized
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     <admin-ip>:0 - "POST /mcp HTTP/1.1" 200 OK
+2026-12-19 22:53:55,399 INFO mcp.audit tool=search_equipment caller=technician-demo role=technician status=ok ms=59

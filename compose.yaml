@@ -62,6 +62,7 @@ services:
       - "443:443" # the only published port (HTTPS); certificates are obtained over 443 too
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      TLS_ISSUER: ${TLS_ISSUER:-acme}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ${DATA_DIR:-./data}/caddy:/data
